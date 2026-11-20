@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>💎 ELMAS AVI: Korsan Kaptanın Hazinesi 💎</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #050407;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        #game-container {
+            position: relative;
+            width: 1280px;
+            height: 720px;
+            max-width: 100vw;
+            max-height: 100vh;
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 0 60px rgba(0,0,0,0.98), 0 0 30px rgba(0, 210, 255, 0.45);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #09060f;
+            border: 2px solid #b8860b;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Top Pirate Steampunk HUD Bar */
+        #hud-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 78px;
+            background: linear-gradient(180deg, rgba(24, 18, 14, 0.98) 0%, rgba(12, 8, 7, 0.94) 100%);
+            border-bottom: 2.5px solid #ffd700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.9);
+        }
+
+        /* Pirate Profile Widget */
+        .pirate-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .pirate-avatar-frame {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.7);
+            overflow: hidden;
+            background: #1a120b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .pirate-avatar-img {
+            width: 110%;
+            height: 110%;
+            object-fit: cover;
+        }
+        .pirate-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+        .hud-cash {
+            font-size: 24px;
+            font-weight: 900;
+            color: #00ffff;
+            text-shadow: 0 0 8px rgba(0,255,255,0.7);
+        }
+        .hud-target {
+            font-size: 13px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        /* HUD Center Info */
+        .hud-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        .hud-level-title {
+            font-size: 20px;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 8px rgba(255, 215, 0, 0.7);
+        }
+        .hud-level-theme {
+            font-size: 11px;
+            font-weight: 700;
+            color: #ffd700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        
+        /* Fever & Combo Gauge */
+        .fever-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0,0,0,0.6);
+            padding: 2px 8px;
+            border-radius: 12px;
+            border: 1px solid #ff9900;
+        }
+        .fever-label { font-size: 10px; font-weight: 900; color: #ffaa00; text-shadow: 0 0 5px #ff5500; }
+        .fever-bar-bg {
+            width: 90px;
+            height: 8px;
+            background: #222;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+        .fever-bar-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff9900, #ff0055, #00ffff);
+            transition: width 0.25s ease-out;
+            box-shadow: 0 0 6px #ff5500;
+        }
+
+        .hud-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .hud-timer {
+            font-size: 22px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 1px 1px 3px #000;
+            min-width: 75px;
+            text-align: right;
+        }
+
+        /* Claw Temporary Powerup Status Badge */
+        .hud-claw-badge {
+            background: rgba(30, 20, 15, 0.9);
+            border: 1.5px solid #888;
+            color: #bbb;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s ease;
+        }
+        .hud-claw-badge.active-claw {
+            background: linear-gradient(90deg, #8b4500, #d35400);
+            border-color: #ffd700;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.7);
+            animation: clawGlow 1s infinite alternate ease-in-out;
+        }
+        @keyframes clawGlow {
+            0% { transform: scale(1); filter: brightness(1.0); }
+            100% { transform: scale(1.03); filter: brightness(1.3); }
+        }
+
+        /* Interactive Buttons */
+        .hud-btn {
+            background: linear-gradient(180deg, #2e2118, #1a120c);
+            border: 1.5px solid #d4af37;
+            color: #ffec8b;
+            padding: 6px 11px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+            transition: transform 0.1s, filter 0.1s, border-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .hud-btn:hover { filter: brightness(1.25); transform: translateY(-1px); }
+        .hud-btn:active { transform: scale(0.96); }
+        .hud-btn.active {
+            border-color: #00ffcc;
+            color: #00ffcc;
+            background: linear-gradient(180deg, #103830, #08201a);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+        }
+
+        .btn-dynamite {
+            background: linear-gradient(180deg, #c0392b, #8b0000);
+            border: 1.5px solid #ff4757;
+            color: #fff;
+        }
+
+        .btn-loot-table {
+            background: linear-gradient(180deg, #8e44ad, #5e2d79);
+            border: 1.5px solid #bb86fc;
+            color: #fff;
+        }
+
+        /* --- GOOGLE ADMOB BANNER COMPONENT --- */
+        #admob-banner {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 48px;
+            background: #111;
+            border-top: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 16px;
+            z-index: 20;
+            font-family: Roboto, Arial, sans-serif;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.7);
+        }
+        .admob-badge {
+            background: #f1c40f;
+            color: #000;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 3px;
+            letter-spacing: 0.5px;
+        }
+        .admob-banner-text {
+            color: #e0e0e0;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .admob-banner-cta {
+            background: #1a73e8;
+            color: #fff;
+            border: none;
+            padding: 5px 14px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .admob-banner-cta:hover { background: #1557b0; }
+        .admob-banner-close {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .admob-banner-close:hover { color: #fff; }
+
+        /* --- GOOGLE ADMOB REWARDED & INTERSTITIAL MODAL --- */
+        .admob-modal {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(8px);
+        }
+        .admob-card {
+            background: #1a1a1a;
+            border: 2px solid #444;
+            border-radius: 12px;
+            width: 720px;
+            max-width: 95%;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+        }
+        .admob-header {
+            background: #111;
+            padding: 10px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+        }
+        .admob-video-box {
+            position: relative;
+            height: 340px;
+            background: radial-gradient(circle at center, #2a2035 0%, #0d0a14 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        .admob-logo-anim {
+            font-size: 64px;
+            animation: bounceGem 1.2s infinite alternate ease-in-out;
+        }
+        @keyframes bounceGem {
+            0% { transform: translateY(-10px) scale(0.95); }
+            100% { transform: translateY(10px) scale(1.05); }
+        }
+        .admob-headline {
+            font-size: 24px;
+            font-weight: 900;
+            color: #ffd700;
+            margin: 12px 0 6px 0;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        .admob-sub {
+            font-size: 14px;
+            color: #aaa;
+            max-width: 480px;
+        }
+        .admob-progress-bar {
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%; height: 6px;
+            background: #333;
+        }
+        .admob-progress-fill {
+            height: 100%; width: 0%;
+            background: #1a73e8;
+            transition: width 0.1s linear;
+        }
+        .admob-footer {
+            padding: 14px 20px;
+            background: #151515;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .admob-reward-notice {
+            font-size: 14px;
+            font-weight: bold;
+            color: #00ffcc;
+        }
+        .admob-close-btn {
+            background: #444;
+            color: #888;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: not-allowed;
+            font-size: 14px;
+        }
+        .admob-close-btn.ready {
+            background: #1a73e8;
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(26, 115, 232, 0.6);
+        }
+
+        /* Fever Active Fullscreen Vignette */
+        #fever-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            display: none;
+            z-index: 5;
+            box-shadow: inset 0 0 70px rgba(255, 0, 100, 0.7), inset 0 0 120px rgba(255, 200, 0, 0.4);
+            animation: feverPulse 0.5s infinite alternate ease-in-out;
+        }
+        @keyframes feverPulse {
+            0% { opacity: 0.7; }
+            100% { opacity: 1.0; }
+        }
+
+        /* Modals */
+        .modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 2, 8, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            backdrop-filter: blur(5px);
+        }
+        .modal-card {
+            background: linear-gradient(135deg, #241812 0%, #150e09 100%);
+            border: 3px solid #ffd700;
+            border-radius: 14px;
+            padding: 24px 30px;
+            max-width: 820px;
+            width: 92%;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.4);
+        }
+        .modal-title {
+            font-size: 26px;
+            font-weight: 900;
+            color: #ffd700;
+            margin-bottom: 14px;
+            text-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
+        }
+
+        /* Reward Alert Banner Modal */
+        #reward-modal .modal-card {
+            max-width: 580px;
+            border-color: #00ffcc;
+            box-shadow: 0 0 50px rgba(0, 255, 204, 0.5);
+            background: linear-gradient(135deg, #102422 0%, #071514 100%);
+        }
+        .reward-box {
+            background: rgba(0, 255, 204, 0.1);
+            border: 1.5px solid #00ffcc;
+            border-radius: 10px;
+            padding: 18px;
+            margin: 16px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+        }
+        .reward-row {
+            font-size: 17px;
+            font-weight: 800;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Loot Table Modal */
+        .loot-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+            text-align: left;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        .loot-item {
+            background: rgba(45, 30, 20, 0.85);
+            border: 1px solid #d4af37;
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .loot-icon { font-size: 26px; min-width: 34px; text-align: center; }
+        .loot-details { display: flex; flex-direction: column; }
+        .loot-name { font-size: 15px; font-weight: bold; color: #ffec8b; }
+        .loot-val { font-size: 13px; font-weight: 800; color: #00ffcc; }
+        .loot-bonus { font-size: 11px; color: #ccc; }
+
+        /* Shop Grid */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .shop-item {
+            background: rgba(42, 28, 18, 0.9);
+            border: 1px solid #8c6721;
+            border-radius: 8px;
+            padding: 12px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transition: transform 0.15s, border-color 0.2s;
+        }
+        .shop-item:hover { transform: translateY(-2px); border-color: #ffd700; }
+        .shop-item-name { font-size: 15px; font-weight: bold; color: #ffec8b; }
+        .shop-item-desc { font-size: 11px; color: #ccc; min-height: 32px; }
+        .btn-buy {
+            background: linear-gradient(180deg, #ffd700, #b8860b);
+            color: #000;
+            font-weight: 900;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 4px;
+            font-size: 13px;
+        }
+        .btn-buy:disabled {
+            background: #444;
+            color: #888;
+            cursor: not-allowed;
+        }
+        .btn-next {
+            background: linear-gradient(180deg, #00ffaa, #00b377);
+            color: #002b1c;
+            font-size: 19px;
+            font-weight: 900;
+            border: none;
+            padding: 10px 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 255, 170, 0.4);
+            margin-top: 8px;
+        }
+        .btn-next:hover { filter: brightness(1.15); transform: scale(1.02); }
+        .btn-ad-reward {
+            background: linear-gradient(180deg, #e67e22, #b8590d);
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            border: 2px solid #f39c12;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 6px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+        .btn-ad-reward:hover { filter: brightness(1.2); }
+
+        /* Rich Catch Toast Banner */
+        #catch-banner {
+            position: absolute;
+            top: 86px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: linear-gradient(90deg, rgba(20, 15, 25, 0.95), rgba(40, 25, 15, 0.95), rgba(20, 15, 25, 0.95));
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            padding: 7px 24px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            z-index: 25;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            pointer-events: none;
+            animation: bannerPop 2.2s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+        @keyframes bannerPop {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-20px) scale(0.85); }
+            15% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.05); }
+            30% { transform: translateX(-50%) translateY(0) scale(1.0); }
+            80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+        }
+        .catch-banner-icon { font-size: 24px; }
+        .catch-banner-text { font-size: 15px; font-weight: bold; color: #fff; }
+        .catch-banner-val { font-size: 18px; font-weight: 900; color: #00ffcc; text-shadow: 0 0 8px #00ffcc; }
+
+        /* Floating Money Popups */
+        .money-popup {
+            position: absolute;
+            font-size: 30px;
+            font-weight: 900;
+            color: #00ffcc;
+            text-shadow: 0 0 8px #000, 0 0 12px #00ffcc;
+            pointer-events: none;
+            animation: floatUp 1.4s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            z-index: 30;
+            white-space: nowrap;
+        }
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translateY(10px) scale(0.6); }
+            20% { opacity: 1; transform: translateY(-10px) scale(1.15); }
+            50% { transform: translateY(-35px) scale(1.0); }
+            100% { opacity: 0; transform: translateY(-75px) scale(0.9); }
+        }
+
+        #controls-hint {
+            position: absolute;
+            bottom: 54px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 13px;
+            color: #ffec8b;
+            background: rgba(20, 15, 10, 0.88);
+            border: 1px solid #d4af37;
+            padding: 5px 22px;
+            border-radius: 20px;
+            pointer-events: none;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.8);
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="fever-overlay"></div>
+
+    <!-- Active Catch Toast Banner -->
+    <div id="catch-banner">
+        <span class="catch-banner-icon" id="catch-icon">💎</span>
+        <span class="catch-banner-text" id="catch-text">KRALİYET SAFİRİ</span>
+        <span class="catch-banner-val" id="catch-val">+$850 ÖDÜL!</span>
+    </div>
+
+    <!-- Top Steampunk Pirate HUD Bar -->
+    <div id="hud-bar">
+        <div class="pirate-profile">
+            <div class="pirate-avatar-frame" title="Korsan Kaptan">
+                <img src="art/Pirate_Captain.png" class="pirate-avatar-img" alt="Korsan">
+            </div>
+            <div class="pirate-meta">
+                <div class="hud-cash" id="hud-cash">💎 $0</div>
+                <div class="hud-target" id="hud-target">HEDEF: $750</div>
+            </div>
+        </div>
+        
+        <div class="hud-center">
+            <div class="hud-level-title" id="hud-level">BÖLÜM 1</div>
+            <div class="hud-level-theme" id="hud-theme">BÜYÜLÜ KRİSTAL MAĞARASI</div>
+            <div class="fever-container">
+                <span class="fever-label">🔥 ELMAS ÇILGINLIĞI</span>
+                <div class="fever-bar-bg"><div class="fever-bar-fill" id="fever-fill"></div></div>
+                <span id="combo-badge" style="font-size:10px; font-weight:bold; color:#00ffff;">x1</span>
+            </div>
+        </div>
+
+        <div class="hud-right">
+            <div class="hud-timer" id="hud-timer">⏳ 60s</div>
+            <!-- Dynamic Temporary Claw Powerup Status -->
+            <div class="hud-claw-badge" id="hud-claw-status">🔱 Kanca: Standart</div>
+            <button class="hud-btn btn-loot-table" id="btn-open-loot" title="Ödül & Ganimet Tablosu">📜 ÖDÜLLER</button>
+            <button class="hud-btn" id="btn-laser" title="Lazer Nişangah (L tuşu)">🎯 LAZER</button>
+            <button class="hud-btn btn-dynamite" id="btn-dynamite" title="Dinamit At (W tuşu)">🧨 x3</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <div id="controls-hint">🎮 [BOŞLUK] = Fırlat | [W] = Dinamit | [L] = Lazer | 🐇 Tavşanlar & 🔱 Kaçan Kanca Ödülünü Yakala!</div>
+
+    <!-- GOOGLE ADMOB BANNER AT BOTTOM -->
+    <div id="admob-banner">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <span class="admob-badge">Ad • Google</span>
+            <span class="admob-banner-text">💎 <b>Elmas Avı PRO</b> — Reklamsız Deneyim & VIP Kanca Paketi</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <button class="admob-banner-cta" onclick="handleAdMobBannerClick()">YÜKLE</button>
+            <button class="admob-banner-close" onclick="closeAdMobBanner(event)" title="Reklamı Kapat">✕</button>
+        </div>
+    </div>
+
+    <!-- GOOGLE ADMOB REWARDED VIDEO PLAYER MODAL -->
+    <div id="admob-rewarded-modal" class="admob-modal">
+        <div class="admob-card">
+            <div class="admob-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="admob-badge">Ad • Google AdMob</span>
+                    <span style="font-size:12px; color:#aaa;" id="admob-unit-label">Unit: ca-app-pub-3940256099942544/5224354917</span>
+                </div>
+                <span id="admob-countdown" style="font-size:13px; font-weight:bold; color:#ffd700;">⏳ 5s içinde ödül verilecek</span>
+            </div>
+            <div class="admob-video-box">
+                <div class="admob-logo-anim">💎🏴‍☠️</div>
+                <div class="admob-headline">Google Play'de 1 Numara Madencilik Oyunu!</div>
+                <div class="admob-sub">Milyonlarca oyuncuya katıl, devasa elmasları topla ve Korsan Kaptanın gizli hazinelerini keşfet!</div>
+                <div class="admob-progress-bar"><div id="admob-progress-fill" class="admob-progress-fill"></div></div>
+            </div>
+            <div class="admob-footer">
+                <div class="admob-reward-notice" id="admob-reward-notice">🎁 Ödül Hazırlanıyor: +$750 Nakit & +3 Dinamit</div>
+                <button id="admob-close-btn" class="admob-close-btn" disabled>Bekleyin...</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GOOGLE ADMOB INTERSTITIAL AD MODAL -->
+    <div id="admob-interstitial-modal" class="admob-modal">
+        <div class="admob-card" style="max-width: 620px;">
+            <div class="admob-header">
+                <span class="admob-badge">Ad • Google AdMob Interstitial</span>
+                <span id="admob-inter-countdown" style="font-size:13px; color:#aaa;">⏳ 3s sonra kapatılabilir</span>
+            </div>
+            <div class="admob-video-box" style="height:260px;">
+                <div style="font-size:48px;">⚓💎</div>
+                <div class="admob-headline" style="font-size:21px;">Korsan Gemisi Yelken Açıyor!</div>
+                <p style="color:#ccc; font-size:13px;">Google Mobile Ads SDK ile korunmaktadır.</p>
+            </div>
+            <div class="admob-footer" style="justify-content: flex-end;">
+                <button id="admob-inter-close-btn" class="admob-close-btn" disabled>Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Claw Growth Reward Modal -->
+    <div class="modal" id="reward-modal">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:center; align-items:center; gap:16px; margin-bottom:10px;">
+                <img src="art/Pirate_Captain.png" style="width:72px; height:72px; border-radius:50%; border:2px solid #ffd700;">
+                <div style="text-align:left;">
+                    <div class="modal-title" style="margin:0; text-align:left;" id="reward-title">🔱 DEV KANCA ÖDÜLÜ KAZANILDI!</div>
+                    <p style="color:#ffec8b; font-size:13px;">Kaçan ödülü yakaladın! Bu bölüm kancan devasa boyuta ulaştı! (Diğer bölümde sıfırlanır)</p>
+                </div>
+            </div>
+            
+            <div class="reward-box">
+                <div class="reward-row" id="reward-row-cash">💰 +$500 NAKİT GANİMETİ</div>
+                <div class="reward-row" id="reward-row-dynamite">🧨 +2 BEDAVA DİNAMİT</div>
+                <div class="reward-row" id="reward-row-perk">⚡ ÇİFT/ÜÇLÜ KAPMA & ŞİMŞEK ÇEKİŞİ (Bu Bölüm Aktif!)</div>
+            </div>
+
+            <button class="btn-next" id="btn-reward-collect" style="width:100%;">GANİMETİ AL VE DEVAM ET ➔</button>
+        </div>
+    </div>
+
+    <!-- Loot & Rewards Guide Modal -->
+    <div class="modal" id="loot-modal">
+        <div class="modal-card">
+            <div class="modal-title">🏴‍☠️ KORSAN GANİMET & ÖDÜL REHBERİ 🏴‍☠️</div>
+            <p style="color:#ccc; font-size:13px; margin-bottom:14px;">Oyundaki tüm mücevherlerin, hareketli kaçan ödüllerin ve hayvanların net ödülleri:</p>
+            
+            <div class="loot-grid">
+                <div class="loot-item">
+                    <div class="loot-icon">🔱</div>
+                    <div class="loot-details">
+                        <span class="loot-name">Kaçan Dev Kanca Totemi</span>
+                        <span class="loot-val">+$400 Nakit + Kanca Büyür!</span>
+                        <span class="loot-bonus">Kancayı görünce kaçar! Yalnızca bu bölümlük devleşir.</span>
+                    </div>
+                </div>
+
+                <div class="loot-item">
+                    <div class="loot-icon">🐇</div>
+                    <div class="loot-details">
+                        <span class="loot-name">Sevimli Zıplayan Tavşan</span>
+                        <span class="loot-val">+$450 - $900 Bahşiş</span>
+                        <span class="loot-bonus">Zıplayarak gezer, altın elmas taşır, kurtarınca can verir!</span>
+                    </div>
+                </div>
+
+                <div class="loot-item">
+                    <div class="loot-icon">🧰</div>
+                    <div class="loot-details">
+                        <span class="loot-name">Korsan Hazine Sandığı</span>
+                        <span class="loot-val">+$1,000 Jackpot</span>
+                        <span class="loot-bonus">+ 2 Bedava Dinamit veya Geçici Dev Kanca!</span>
+                    </div>
+                </div>
+
+                <div class="loot-item">
+                    <div class="loot-icon">🌈</div>
+                    <div class="loot-details">
+                        <span class="loot-name">Gökkuşağı Prizma Elmas</span>
+                        <span class="loot-val">+$1,500 Nakit</span>
+                        <span class="loot-bonus">+ %50 Fever Ateş Barı doldurur!</span>
+                    </div>
+                </div>
+
+                <div class="loot-item">
+                    <div class="loot-icon">🔴</div>
+                    <div class="loot-details">
+                        <span class="loot-name">Volkan Yakutu</span>
+                        <span class="loot-val">+$950 Nakit</span>
+                        <span class="loot-bonus">Kıvılcım saçan nadir kırmızı mücevher</span>
+                    </div>
+                </div>
+
+                <div class="loot-item">
+                    <div class="loot-icon">🔷</div>
+                    <div class="loot-details">
+                        <span class="loot-name">Kraliyet Safiri</span>
+                        <span class="loot-val">+$850 Nakit</span>
+                        <span class="loot-bonus">Işıltılı mavi derin deniz kristali</span>
+                    </div>
+                </div>
+
+                <div class="loot-item">
+                    <div class="loot-icon">🐾</div>
+                    <div class="loot-details">
+                        <span class="loot-name">Korsan Kedileri</span>
+                        <span class="loot-val">+$400 - $800 Bahşiş</span>
+                        <span class="loot-bonus">+ ❤️ Can & Neşeli miyavlama</span>
+                    </div>
+                </div>
+
+                <div class="loot-item">
+                    <div class="loot-icon">💎</div>
+                    <div class="loot-details">
+                        <span class="loot-name">Saf Büyük Elmas</span>
+                        <span class="loot-val">+$600 Nakit</span>
+                        <span class="loot-bonus">Cila iksiri ile +%50 daha değerli!</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-next" id="btn-close-loot" style="width:100%;">ANLADIM, OYUNA DÖN ➔</button>
+        </div>
+    </div>
+
+    <!-- Shop Modal -->
+    <div class="modal" id="shop-modal">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:center; align-items:center; gap:14px; margin-bottom:12px;">
+                <img src="art/Pirate_Captain.png" style="width:58px; height:58px; border-radius:50%; border:2px solid #ffd700;">
+                <div class="modal-title" style="margin:0;">💎 KORSAN TERSANESİ - BÖLÜM TAMAMLANDI! 💎</div>
+            </div>
+            
+            <div class="shop-grid">
+                <div class="shop-item">
+                    <div class="shop-item-name">🔱 Dev Kanca İksiri</div>
+                    <div class="shop-item-desc">ÖDÜL: Sadece SONRAKİ BÖLÜM İÇİN kanca dev boyuta büyür (1 bölümlük güç!)</div>
+                    <button class="btn-buy" id="buy-claw">AL: $180</button>
+                </div>
+                <div class="shop-item">
+                    <div class="shop-item-name">🎯 Lazer Nişangah</div>
+                    <div class="shop-item-desc">ÖDÜL: Kancanın vuracağı rotayı lazerle net gösterir</div>
+                    <button class="btn-buy" id="buy-laser">AL: $160</button>
+                </div>
+                <div class="shop-item">
+                    <div class="shop-item-name">🧲 Süper Mıknatıs</div>
+                    <div class="shop-item-desc">ÖDÜL: Yakındaki elmasları kancaya otomatik çeker</div>
+                    <button class="btn-buy" id="buy-magnet">AL: $180</button>
+                </div>
+                <div class="shop-item">
+                    <div class="shop-item-name">⚡ Turbo Çekiş</div>
+                    <div class="shop-item-desc">ÖDÜL: Ağır madenleri bile roket hızında çeker</div>
+                    <button class="btn-buy" id="buy-turbo">AL: $190</button>
+                </div>
+                <div class="shop-item">
+                    <div class="shop-item-name">✨ Elmas Parlatıcısı</div>
+                    <div class="shop-item-desc">ÖDÜL: Tüm elmasların değeri +%50 artar</div>
+                    <button class="btn-buy" id="buy-polish">AL: $150</button>
+                </div>
+                <div class="shop-item">
+                    <div class="shop-item-name">🥕 Havuç & Somon Ziyafeti</div>
+                    <div class="shop-item-desc">ÖDÜL: Tavşanlar ve kediler kancaya yardım eder, 2x bahşiş verir</div>
+                    <button class="btn-buy" id="buy-cat">AL: $110</button>
+                </div>
+            </div>
+            <button class="btn-ad-reward" id="btn-shop-ad">📺 GOOGLE ADMOB REKLAMI İZLE: +$750 NAKİT & +3 DİNAMİT KAZAN!</button>
+            <button class="btn-next" id="btn-next-level">SONRAKİ BÖLÜME GEÇ ➔</button>
+        </div>
+    </div>
+
+    <!-- Time Over Modal -->
+    <div class="modal" id="timeover-modal">
+        <div class="modal-card">
+            <div class="modal-title" style="color: #ff4757;">⏰ SÜRE DOLDU! ⏰</div>
+            <p id="timeover-summary" style="font-size: 20px; margin-bottom: 18px;">Hedef: $750 | Toplanan: $500</p>
+            <button class="btn-ad-reward" id="btn-revive-ad">📺 GOOGLE ADMOB REKLAMI İZLE: +35 SANİYE İLE DEVAM ET!</button>
+            <button class="btn-next" id="btn-restart" style="background:#444; color:#fff; font-size:17px;">YENİDEN BAŞLA</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// --- AUDIO SYSTEM (Web Audio API Synthesizer - 100% Offline) ---
+class SoundManager {
+    constructor() {
+        this.ctx = null;
+    }
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+    playShoot() {
+        this.init(); if (!this.ctx) return;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(420, this.ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.25);
+        g.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        g.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(); o.stop(this.ctx.currentTime + 0.25);
+    }
+    playGrab() {
+        this.init(); if (!this.ctx) return;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(950, this.ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(1600, this.ctx.currentTime + 0.12);
+        g.gain.setValueAtTime(0.35, this.ctx.currentTime);
+        g.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(); o.stop(this.ctx.currentTime + 0.12);
+    }
+    playDiamondChime() {
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [1046.50, 1318.51, 1567.98, 2093.00].forEach((freq, idx) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, now + idx * 0.05);
+            g.gain.setValueAtTime(0.3, now + idx * 0.05);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.35);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(now + idx * 0.05);
+            o.stop(now + idx * 0.05 + 0.35);
+        });
+    }
+    playMeow() {
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(520, now);
+        o.frequency.exponentialRampToValueAtTime(890, now + 0.16);
+        o.frequency.exponentialRampToValueAtTime(620, now + 0.42);
+        g.gain.setValueAtTime(0.01, now);
+        g.gain.linearRampToValueAtTime(0.35, now + 0.1);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(now); o.stop(now + 0.42);
+    }
+    playRabbitSqueak() {
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(1100, now);
+        o.frequency.exponentialRampToValueAtTime(1750, now + 0.1);
+        o.frequency.exponentialRampToValueAtTime(1350, now + 0.22);
+        g.gain.setValueAtTime(0.01, now);
+        g.gain.linearRampToValueAtTime(0.28, now + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(now); o.stop(now + 0.22);
+    }
+    playExplosion() {
+        this.init(); if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 0.55;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(750, this.ctx.currentTime);
+        filter.frequency.linearRampToValueAtTime(50, this.ctx.currentTime + 0.55);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.65, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.55);
+        noise.connect(filter); filter.connect(g); g.connect(this.ctx.destination);
+        noise.start(); noise.stop(this.ctx.currentTime + 0.55);
+    }
+    playFever() {
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((freq, idx) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(freq, now + idx * 0.08);
+            g.gain.setValueAtTime(0.2, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.4);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(now + idx * 0.08);
+            o.stop(now + idx * 0.08 + 0.4);
+        });
+    }
+    playFanfare() {
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [587.33, 739.99, 880.00, 1174.66].forEach((freq, idx) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.1);
+            g.gain.setValueAtTime(0.35, now + idx * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.45);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(now + idx * 0.1);
+            o.stop(now + idx * 0.1 + 0.45);
+        });
+    }
+    playPowerup() {
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(300, now);
+        o.frequency.exponentialRampToValueAtTime(1200, now + 0.3);
+        g.gain.setValueAtTime(0.3, now);
+        g.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(now); o.stop(now + 0.3);
+    }
+}
+const sfx = new SoundManager();
+
+// --- GOOGLE ADMOB MANAGER (HTML5 & ANDROID NATIVE BRIDGE) ---
+class GoogleAdMobManager {
+    constructor() {
+        this.appId = "ca-app-pub-3940256099942544~3347511713";
+        this.bannerId = "ca-app-pub-3940256099942544/6300978111";
+        this.interstitialId = "ca-app-pub-3940256099942544/1033173712";
+        this.rewardedId = "ca-app-pub-3940256099942544/5224354917";
+        this.activeRewardCallback = null;
+        this.rewardTimer = null;
+    }
+
+    showBanner() {
+        document.getElementById('admob-banner').style.display = 'flex';
+        if (window.AndroidAdMob && window.AndroidAdMob.showBanner) {
+            window.AndroidAdMob.showBanner();
+        }
+    }
+
+    hideBanner() {
+        document.getElementById('admob-banner').style.display = 'none';
+        if (window.AndroidAdMob && window.AndroidAdMob.hideBanner) {
+            window.AndroidAdMob.hideBanner();
+        }
+    }
+
+    showInterstitial(onClosed) {
+        if (window.AndroidAdMob && window.AndroidAdMob.showInterstitial) {
+            window.AndroidAdMob.showInterstitial();
+            if (onClosed) onClosed();
+            return;
+        }
+
+        const modal = document.getElementById('admob-interstitial-modal');
+        const countdownElem = document.getElementById('admob-inter-countdown');
+        const closeBtn = document.getElementById('admob-inter-close-btn');
+
+        modal.style.display = 'flex';
+        closeBtn.disabled = true;
+        closeBtn.classList.remove('ready');
+        let timeLeft = 3;
+        countdownElem.innerText = `⏳ ${timeLeft}s sonra kapatılabilir`;
+
+        const interTimer = setInterval(() => {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                clearInterval(interTimer);
+                countdownElem.innerText = "✓ Reklam tamamlandı";
+                closeBtn.disabled = false;
+                closeBtn.classList.add('ready');
+                closeBtn.innerText = "Kapat ✕";
+            } else {
+                countdownElem.innerText = `⏳ ${timeLeft}s sonra kapatılabilir`;
+            }
+        }, 1000);
+
+        closeBtn.onclick = () => {
+            modal.style.display = 'none';
+            if (onClosed) onClosed();
+        };
+    }
+
+    showRewardedVideo(onSuccess, rewardText = "+$750 Nakit & +3 Dinamit") {
+        if (window.AndroidAdMob && window.AndroidAdMob.showRewardedVideo) {
+            window.AndroidAdMob.showRewardedVideo();
+            if (onSuccess) onSuccess();
+            return;
+        }
+
+        const modal = document.getElementById('admob-rewarded-modal');
+        const countdownElem = document.getElementById('admob-countdown');
+        const fillElem = document.getElementById('admob-progress-fill');
+        const closeBtn = document.getElementById('admob-close-btn');
+        const noticeElem = document.getElementById('admob-reward-notice');
+
+        this.activeRewardCallback = onSuccess;
+        modal.style.display = 'flex';
+        noticeElem.innerText = `🎁 Ödül Hazırlanıyor: ${rewardText}`;
+        closeBtn.disabled = true;
+        closeBtn.classList.remove('ready');
+        closeBtn.innerText = "Bekleyin...";
+        fillElem.style.width = '0%';
+
+        let secLeft = 5;
+        let progress = 0;
+        countdownElem.innerText = `⏳ ${secLeft}s içinde ödül verilecek`;
+
+        clearInterval(this.rewardTimer);
+        const startTime = Date.now();
+        const duration = 5000;
+
+        this.rewardTimer = setInterval(() => {
+            const elapsed = Date.now() - startTime;
+            const pct = Math.min(100, (elapsed / duration) * 100);
+            fillElem.style.width = `${pct}%`;
+
+            const rem = Math.max(0, Math.ceil((duration - elapsed) / 1000));
+            if (rem > 0) {
+                countdownElem.innerText = `⏳ ${rem}s içinde ödül verilecek`;
+            } else {
+                clearInterval(this.rewardTimer);
+                countdownElem.innerText = "✅ Google AdMob Ödülü Verildi!";
+                closeBtn.disabled = false;
+                closeBtn.classList.add('ready');
+                closeBtn.innerText = "Ödülü Al ve Kapat ➔";
+                sfx.playFanfare();
+            }
+        }, 50);
+
+        closeBtn.onclick = () => {
+            modal.style.display = 'none';
+            if (this.activeRewardCallback) {
+                this.activeRewardCallback();
+                this.activeRewardCallback = null;
+            }
+        };
+    }
+}
+const admob = new GoogleAdMobManager();
+
+function closeAdMobBanner(e) {
+    if (e) e.stopPropagation();
+    admob.hideBanner();
+}
+function handleAdMobBannerClick() {
+    window.open("https://play.google.com/store/apps/details?id=com.kartalgames.elmasavi", "_blank");
+}
+
+// --- IMAGE ASSET LOADER ---
+const images = {};
+const assetNames = [
+    'Pirate_Captain', 'Gideon_Master_Clean', 'Claw_Open', 'Claw_Closed',
+    'Gold_Small', 'Gold_Medium', 'Gold_Large', 'Diamond',
+    'Rock_Small', 'Rock_Large', 'MysteryBag', 'TNT_Barrel',
+    'Cat_Ginger_0', 'Cat_Ginger_1', 'Cat_Diamond', 'Cat_White', 'Cat_Calico',
+    'Rabbit_0', 'Rabbit_1', 'Rabbit_Diamond',
+    'bg_level1', 'bg_level2', 'bg_level3', 'bg_level4'
+];
+assetNames.forEach(name => {
+    const img = new Image();
+    img.src = `art/${name}.png`;
+    images[name] = img;
+});
+
+// --- GAME STATE ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const ORIGIN_X = 640;
+const ORIGIN_Y = 110;
+
+let currentMoney = 0;
+let targetMoney = 750;
+let level = 1;
+let timeLeft = 60;
+let dynamites = 3;
+let gameState = 'PLAYING';
+
+// Temporary Claw Powerup System (RESETS EVERY LEVEL!)
+let clawTier = 1; // 1: Standart, 2: Mega Kanca (1.7x), 3: Titan Kanca (2.4x)
+let hasClawPotionNextLevel = false;
+
+let hasLaser = false;
+let hasMagnet = false;
+let hasTurbo = false;
+let hasPolish = false;
+let hasCatPerk = false;
+
+// Fever & Combo System
+let comboCount = 0;
+let feverMeter = 0;
+let isFeverActive = false;
+let feverDuration = 0;
+
+// Claw properties
+let clawAngle = 0;
+let clawDirection = 1;
+const baseSwingSpeed = 0.92;
+const maxAngle = 1.25;
+
+let clawState = 'SWINGING';
+let clawLength = 48;
+let clawX = ORIGIN_X;
+let clawY = ORIGIN_Y;
+let shootDirX = 0;
+let shootDirY = 0;
+
+let grabbedItems = [];
+let items = [];
+let particles = [];
+let screenShake = 0;
+
+// Dynamic Level Themes
+const levelThemes = [
+    { title: "BÜYÜLÜ SAFİR & AMETİST SARAYI", bg: 'bg_level1', ambient: '#00d2ff' },
+    { title: "KRALİYET ZÜMRÜT & ALTIN DAMARI", bg: 'bg_level2', ambient: '#2ecc71' },
+    { title: "ANTİK HARABELER & MİSTİK MEŞALELER", bg: 'bg_level3', ambient: '#ffd700' },
+    { title: "LAV & KIZIL YAKUT OCAĞI", bg: 'bg_level4', ambient: '#ff3366' }
+];
+
+function getClawProps() {
+    let scale = 1.0;
+    let radius = 22;
+    if (clawTier === 2) { scale = 1.7; radius = 40; }
+    else if (clawTier >= 3) { scale = 2.4; radius = 56; }
+    
+    if (isFeverActive) {
+        scale *= 1.35;
+        radius *= 1.35;
+    }
+    return { scale, radius };
+}
+
+// --- MINE & GEM ITEM CLASS ---
+class MineItem {
+    constructor(type, x, y) {
+        this.type = type;
+        this.x = x;
+        this.y = y;
+        this.isGrabbed = false;
+        this.isDead = false;
+        this.animTimer = Math.random() * 5;
+        this.gemHue = Math.random() * 360;
+        this.isFleeing = false;
+        this.fleeAlertTimer = 0;
+
+        switch (type) {
+            // KAÇAN GEÇİCİ KANCA ÖDÜLÜ
+            case 'Claw_Reward':
+                this.value = 400; this.weight = 0.65; this.radius = 28; this.isClawReward = true; 
+                this.vx = 2.2; this.gemName = "🔱 Kaçan Dev Kanca Totemi"; this.icon = "🔱"; break;
+
+            // SEVİMLİ ZIPLAYAN TAVŞANLAR
+            case 'Rabbit_White':
+                this.value = 450; this.weight = 0.5; this.radius = 28; this.isRabbit = true;
+                this.vx = 1.8; this.gemName = "Pofuduk Beyaz Tavşan"; this.icon = "🐇"; break;
+            case 'Rabbit_Diamond':
+                this.value = 850; this.weight = 0.55; this.radius = 30; this.isRabbit = true;
+                this.vx = 2.4; this.hasDiamond = true; this.gemName = "Altın Elmaslı Sihirli Tavşan"; this.icon = "💎🐇"; break;
+
+            case 'Diamond':
+                this.value = 600; this.weight = 0.35; this.radius = 20; this.isGem = true; this.gemName = "Saf Büyük Elmas"; this.icon = "💎"; break;
+            case 'Sapphire':
+                this.value = 850; this.weight = 0.4; this.radius = 24; this.isGem = true; this.gemColor = '#00a8ff'; this.gemName = "Kraliyet Safiri"; this.icon = "🔷"; break;
+            case 'Emerald':
+                this.value = 750; this.weight = 0.38; this.radius = 22; this.isGem = true; this.gemColor = '#2ecc71'; this.gemName = "Mistik Zümrüt"; this.icon = "🟢"; break;
+            case 'Ruby':
+                this.value = 950; this.weight = 0.42; this.radius = 24; this.isGem = true; this.gemColor = '#ff3838'; this.gemName = "Volkan Yakutu"; this.icon = "🔴"; break;
+            case 'PrismDiamond':
+                this.value = 1500; this.weight = 0.3; this.radius = 28; this.isGem = true; this.isPrism = true; this.gemName = "Gökkuşağı Prizma Elmas"; this.icon = "🌈"; break;
+            
+            case 'TreasureChest':
+                this.value = 1000; this.weight = 1.2; this.radius = 32; this.isChest = true; this.gemName = "Korsan Hazine Sandığı"; this.icon = "🧰"; break;
+
+            case 'Gold_Small':
+                this.value = 100; this.weight = 0.8; this.radius = 22; this.img = images.Gold_Small; this.gemName = "Küçük Altın"; this.icon = "🪙"; break;
+            case 'Gold_Medium':
+                this.value = 250; this.weight = 1.4; this.radius = 34; this.img = images.Gold_Medium; this.gemName = "Orta Altın"; this.icon = "💰"; break;
+            case 'Gold_Large':
+                this.value = 500; this.weight = 2.4; this.radius = 50; this.img = images.Gold_Large; this.gemName = "Dev Külçe Altın"; this.icon = "👑"; break;
+
+            case 'Rock_Small':
+                this.value = 20; this.weight = 2.0; this.radius = 25; this.img = images.Rock_Small; this.gemName = "Kaya Parçası"; this.icon = "🪨"; break;
+            case 'Rock_Large':
+                this.value = 40; this.weight = 3.8; this.radius = 45; this.img = images.Rock_Large; this.gemName = "Ağır Kaya"; this.icon = "🗿"; break;
+            case 'MysteryBag':
+                this.value = Math.floor(Math.random() * 800) + 150; this.weight = 1.0; this.radius = 28; this.img = images.MysteryBag; this.gemName = "Gizemli Torba"; this.icon = "🍀"; break;
+            case 'TNT_Barrel':
+                this.value = 1; this.weight = 0.7; this.radius = 28; this.img = images.TNT_Barrel; this.isTNT = true; this.gemName = "TNT Varili"; this.icon = "💣"; break;
+
+            case 'Cat_Ginger':
+                this.value = 400; this.weight = 0.5; this.radius = 28; this.isCat = true; this.vx = 1.3; this.catType = 'ginger'; this.gemName = "Tekir Korsan Kedi"; this.icon = "🐾"; break;
+            case 'Cat_Diamond':
+                this.value = 800; this.weight = 0.5; this.radius = 30; this.isCat = true; this.vx = 1.5; this.img = images.Cat_Diamond; this.hasDiamond = true; this.gemName = "Elmaslı Korsan Kedi"; this.icon = "💎🐱"; break;
+            case 'Cat_White':
+                this.value = 450; this.weight = 0.5; this.radius = 28; this.isCat = true; this.vx = 1.2; this.img = images.Cat_White; this.gemName = "Beyaz Pamuk Kedi"; this.icon = "🤍🐱"; break;
+            case 'Cat_Calico':
+                this.value = 850; this.weight = 0.5; this.radius = 30; this.isCat = true; this.vx = 1.6; this.img = images.Cat_Calico; this.hasDiamond = true; this.gemName = "Safir Smokin Kedi"; this.icon = "✨🐱"; break;
+        }
+    }
+    update(dt) {
+        this.animTimer += dt;
+        if (this.isPrism) {
+            this.gemHue = (this.gemHue + dt * 120) % 360;
+        }
+
+        // FLEEING & EVADING MECHANIC FOR CLAW REWARD & RABBITS!
+        if ((this.isClawReward || this.isRabbit || this.isCat) && !this.isGrabbed) {
+            let currentVx = this.vx;
+
+            if (clawState === 'SHOOTING') {
+                const distToClaw = Math.hypot(this.x - clawX, this.y - clawY);
+                if (distToClaw < 210) {
+                    this.isFleeing = true;
+                    this.fleeAlertTimer = 0.6;
+                    const awaySign = (this.x < clawX) ? -1 : 1;
+                    currentVx = awaySign * (Math.abs(this.vx) * 2.3);
+                }
+            }
+
+            if (this.fleeAlertTimer > 0) {
+                this.fleeAlertTimer -= dt;
+                if (this.fleeAlertTimer <= 0) this.isFleeing = false;
+            }
+
+            this.x += currentVx;
+
+            if (this.x > 1180) { this.x = 1180; this.vx = -Math.abs(this.vx); }
+            if (this.x < 100) { this.x = 100; this.vx = Math.abs(this.vx); }
+        }
+
+        if (hasMagnet && clawState === 'SHOOTING' && !this.isGrabbed && !this.isDead && !this.isTNT && !this.type.includes('Rock')) {
+            const dist = Math.hypot(this.x - clawX, this.y - clawY);
+            if (dist < 110 && dist > 15) {
+                const pullAngle = Math.atan2(clawY - this.y, clawX - this.x);
+                this.x += Math.cos(pullAngle) * 95 * dt;
+                this.y += Math.sin(pullAngle) * 95 * dt;
+            }
+        }
+    }
+    draw(ctx) {
+        if (this.isDead) return;
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        if (this.isFleeing) {
+            ctx.fillStyle = '#ff3838';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚡ KAÇIYOR!', 0, -38);
+        }
+
+        if (this.isClawReward) {
+            const pulse = 1 + Math.sin(this.animTimer * 6) * 0.12;
+            ctx.scale(pulse, pulse);
+
+            ctx.shadowColor = '#ffd700';
+            ctx.shadowBlur = 24;
+
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.35)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 26, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffec8b';
+            ctx.font = '28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🔱', 0, 2);
+
+            if (this.isFleeing) {
+                ctx.fillStyle = '#ff4757';
+                ctx.beginPath();
+                const side = this.vx > 0 ? -26 : 26;
+                ctx.arc(side, 0, 6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (this.isRabbit) {
+            const hopOffset = -Math.abs(Math.sin(this.animTimer * 8)) * 14;
+            ctx.translate(0, hopOffset);
+            if (this.vx < 0) ctx.scale(-1, 1);
+
+            let rabImg = images.Rabbit_0;
+            if (this.hasDiamond) {
+                rabImg = images.Rabbit_Diamond;
+            } else {
+                const step = Math.floor(this.animTimer * 6) % 2;
+                rabImg = (step === 1 || hopOffset < -5) ? images.Rabbit_1 : images.Rabbit_0;
+            }
+
+            if (rabImg && rabImg.complete) {
+                ctx.drawImage(rabImg, -40, -32, 80, 64);
+            }
+        } else if (this.isCat) {
+            if (this.vx < 0) ctx.scale(-1, 1);
+            let catImg = this.img;
+            if (this.catType === 'ginger') {
+                const step = Math.floor(this.animTimer * 5) % 2;
+                catImg = step === 0 ? images.Cat_Ginger_0 : images.Cat_Ginger_1;
+            }
+            if (catImg && catImg.complete) {
+                ctx.drawImage(catImg, -36, -26, 72, 52);
+            }
+        } else if (this.isChest) {
+            ctx.fillStyle = '#b8860b';
+            ctx.fillRect(-26, -18, 52, 36);
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(-28, -22, 56, 12);
+            ctx.fillRect(-5, -12, 10, 16);
+            ctx.fillStyle = '#00ffff';
+            ctx.beginPath();
+            ctx.arc(0, -4, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-26, -18, 52, 36);
+        } else if (this.isGem) {
+            const r = this.radius;
+            const pulse = 1 + Math.sin(this.animTimer * 4) * 0.08;
+            ctx.scale(pulse, pulse);
+
+            let mainColor = this.gemColor || '#00e5ff';
+            if (this.isPrism) mainColor = `hsl(${this.gemHue}, 100%, 65%)`;
+
+            ctx.shadowColor = mainColor;
+            ctx.shadowBlur = 15;
+
+            ctx.beginPath();
+            ctx.moveTo(0, -r);
+            ctx.lineTo(r, -r * 0.35);
+            ctx.lineTo(r * 0.7, r);
+            ctx.lineTo(-r * 0.7, r);
+            ctx.lineTo(-r, -r * 0.35);
+            ctx.closePath();
+            ctx.fillStyle = mainColor;
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(0, -r);
+            ctx.lineTo(r * 0.4, -r * 0.35);
+            ctx.lineTo(0, r * 0.4);
+            ctx.lineTo(-r * 0.4, -r * 0.35);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-r * 0.3, -r * 0.4, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            if (this.img && this.img.complete) {
+                ctx.drawImage(this.img, -this.radius, -this.radius, this.radius * 2, this.radius * 2);
+            }
+        }
+        ctx.restore();
+    }
+}
+
+// --- LEVEL SPAWNER (KANCA HER BÖLÜMDE/OYUNDA SIFIRLANIR!) ---
+function spawnLevel(lvl) {
+    items = [];
+    particles = [];
+    clawState = 'SWINGING';
+    clawLength = 48;
+    grabbedItems = [];
+
+    // KANCA DİĞER BÖLÜMDE SIFIRLANIR:
+    if (hasClawPotionNextLevel) {
+        clawTier = 2;
+        hasClawPotionNextLevel = false;
+    } else {
+        clawTier = 1;
+    }
+    updateClawUI();
+
+    const themeIndex = (lvl - 1) % levelThemes.length;
+    const theme = levelThemes[themeIndex];
+    document.getElementById('hud-theme').innerText = theme.title;
+
+    targetMoney = 750 + (lvl - 1) * 950;
+
+    // 1. KAÇAN GEÇİCİ DEV KANCA ÖDÜLÜ
+    items.push(new MineItem('Claw_Reward', 540, 520));
+
+    // 2. SEVİMLİ TAVŞANLAR VE KEDİLER
+    items.push(new MineItem('Rabbit_White', 320, 630));
+    items.push(new MineItem('Rabbit_Diamond', 880, 630));
+    items.push(new MineItem('Cat_Ginger', 200, 630));
+    if (lvl > 1) {
+        items.push(new MineItem('Cat_Diamond', 1050, 630));
+    }
+
+    // 3. IŞILTILI DEĞERLİ ELMASLAR
+    items.push(new MineItem('PrismDiamond', 640, 580));
+    items.push(new MineItem('Sapphire', 360, 420));
+    items.push(new MineItem('Ruby', 920, 420));
+    items.push(new MineItem('Emerald', 220, 310));
+    items.push(new MineItem('Diamond', 1060, 310));
+    items.push(new MineItem('TreasureChest', 780, 500));
+
+    // 4. ALTIN VE HAZİNELER
+    items.push(new MineItem('Gold_Large', 460, 340));
+    items.push(new MineItem('Gold_Medium', 800, 300));
+    items.push(new MineItem('Gold_Small', 260, 220));
+    items.push(new MineItem('Gold_Small', 1020, 220));
+
+    // 5. STRATEJİK ENGELLER & TNT
+    items.push(new MineItem('TNT_Barrel', 640, 380));
+    items.push(new MineItem('Rock_Large', 580, 390));
+    items.push(new MineItem('Rock_Small', 710, 390));
+    items.push(new MineItem('MysteryBag', 160, 520));
+
+    updateHUD();
+}
+
+// --- EXPLOSIONS & PARTICLES ---
+function triggerExplosion(x, y, radius = 160) {
+    sfx.playExplosion();
+    screenShake = 22;
+
+    for (let i = 0; i < 45; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = 4 + Math.random() * 9;
+        particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 1.0,
+            color: Math.random() > 0.4 ? '#ff3838' : (Math.random() > 0.5 ? '#ffa502' : '#00d2ff'),
+            size: 4 + Math.random() * 7
+        });
+    }
+
+    items.forEach(it => {
+        if (!it.isDead && !it.isCat && !it.isRabbit) {
+            const dist = Math.hypot(it.x - x, it.y - y);
+            if (dist < radius) {
+                it.isDead = true;
+                if (it.type.includes('Rock') && Math.random() > 0.4) {
+                    items.push(new MineItem('Diamond', it.x, it.y));
+                }
+            }
+        }
+    });
+}
+
+// --- SHOW CATCH TOAST BANNER ---
+let catchToastTimer = null;
+function showCatchToast(icon, title, valText) {
+    const banner = document.getElementById('catch-banner');
+    document.getElementById('catch-icon').innerText = icon;
+    document.getElementById('catch-text').innerText = title;
+    document.getElementById('catch-val').innerText = valText;
+    
+    banner.style.display = 'flex';
+    banner.style.animation = 'none';
+    void banner.offsetWidth;
+    banner.style.animation = 'bannerPop 2.2s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28)';
+
+    clearTimeout(catchToastTimer);
+    catchToastTimer = setTimeout(() => { banner.style.display = 'none'; }, 2200);
+}
+
+// --- CLAW CONTROL ---
+function shootClaw() {
+    if (clawState !== 'SWINGING' || gameState !== 'PLAYING') return;
+    clawState = 'SHOOTING';
+    shootDirX = Math.sin(clawAngle);
+    shootDirY = Math.cos(clawAngle);
+    sfx.playShoot();
+}
+
+function useDynamite() {
+    if (clawState === 'REELING' && grabbedItems.length > 0 && dynamites > 0) {
+        if (grabbedItems.some(it => it.isCat || it.isRabbit)) {
+            spawnMoneyPopup("❤️ Sevimli dostlarımıza dinamit atılmaz!", ORIGIN_X, ORIGIN_Y - 30, true);
+            return;
+        }
+        dynamites--;
+        const pivot = grabbedItems[0];
+        triggerExplosion(pivot.x, pivot.y, 110);
+        grabbedItems.forEach(it => it.isDead = true);
+        grabbedItems = [];
+        updateHUD();
+    }
+}
+
+function toggleLaser() {
+    hasLaser = !hasLaser;
+    document.getElementById('btn-laser').classList.toggle('active', hasLaser);
+    sfx.playPowerup();
+}
+
+function activateClawReward(tier = 2) {
+    clawTier = tier;
+    sfx.playFanfare();
+    screenShake = 16;
+    updateClawUI();
+
+    document.getElementById('reward-title').innerText = "🔱 KAÇAN DEV KANCA YAKALANDI!";
+    document.getElementById('reward-row-cash').innerText = "💰 +$500 NAKİT GANİMETİ KAZANILDI!";
+    document.getElementById('reward-row-dynamite').innerText = "🧨 +2 BEDAVA DİNAMİT HEDİYESİ!";
+    document.getElementById('reward-row-perk').innerText = "⚡ BU BÖLÜM BOYUNCA DEV PENÇE & ÇOKLU KAPMA AKTİF! (Diğer bölümde sıfırlanır)";
+    document.getElementById('reward-modal').style.display = 'flex';
+
+    showCatchToast("🔱", "DEV KANCA ÖDÜLÜ!", "Kanca Bu Bölüm Devleşti!");
+}
+
+document.getElementById('btn-reward-collect').onclick = () => {
+    document.getElementById('reward-modal').style.display = 'none';
+};
+
+function updateClawUI() {
+    const badge = document.getElementById('hud-claw-status');
+    if (clawTier === 1) {
+        badge.innerText = '🔱 Kanca: Standart';
+        badge.classList.remove('active-claw');
+    } else if (clawTier === 2) {
+        badge.innerText = '🔱 DEV KANCA (AKTİF! 🔥)';
+        badge.classList.add('active-claw');
+    } else {
+        badge.innerText = '⚡ TİTAN KANCA (AKTİF! ⚡)';
+        badge.classList.add('active-claw');
+    }
+}
+
+// --- FEVER MODE SYSTEM ---
+function addCombo() {
+    comboCount++;
+    feverMeter = Math.min(100, feverMeter + 28);
+    document.getElementById('combo-badge').innerText = `x${comboCount}`;
+    
+    if (feverMeter >= 100 && !isFeverActive) {
+        startFeverMode();
+    }
+}
+
+function startFeverMode() {
+    isFeverActive = true;
+    feverDuration = 10;
+    sfx.playFever();
+    screenShake = 15;
+    document.getElementById('fever-overlay').style.display = 'block';
+    showCatchToast("🔥", "ELMAS ÇILGINLIĞI AKTİF!", "2X NAKİT & RO-KET ÇEKİŞ!");
+}
+
+function stopFeverMode() {
+    isFeverActive = false;
+    feverMeter = 0;
+    comboCount = 0;
+    document.getElementById('combo-badge').innerText = `x1`;
+    document.getElementById('fever-overlay').style.display = 'none';
+}
+
+// --- INPUT LISTENERS ---
+window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') {
+        shootClaw();
+    }
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyD') {
+        useDynamite();
+    }
+    if (e.code === 'KeyL') {
+        toggleLaser();
+    }
+});
+
+canvas.addEventListener('pointerdown', e => {
+    const rect = canvas.getBoundingClientRect();
+    const my = (e.clientY - rect.top) * (720 / rect.height);
+    if (my > 80 && my < 660) shootClaw();
+});
+
+document.getElementById('btn-dynamite').onclick = (e) => { e.stopPropagation(); useDynamite(); };
+document.getElementById('btn-laser').onclick = (e) => { e.stopPropagation(); toggleLaser(); };
+
+// Open/Close Loot Guide Modal
+document.getElementById('btn-open-loot').onclick = (e) => {
+    e.stopPropagation();
+    document.getElementById('loot-modal').style.display = 'flex';
+    sfx.playPowerup();
+};
+document.getElementById('btn-close-loot').onclick = () => {
+    document.getElementById('loot-modal').style.display = 'none';
+};
+
+// --- POPUPS & HUD ---
+function spawnMoneyPopup(text, x, y, isHeart=false) {
+    const pop = document.createElement('div');
+    pop.className = 'money-popup';
+    pop.innerHTML = text;
+    if (isHeart) pop.style.color = '#ff69b4';
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width / 1280;
+    const scaleY = rect.height / 720;
+    pop.style.left = `${rect.left + x * scaleX}px`;
+    pop.style.top = `${rect.top + y * scaleY}px`;
+    document.getElementById('game-container').appendChild(pop);
+    setTimeout(() => { pop.remove(); }, 1400);
+}
+
+function updateHUD() {
+    document.getElementById('hud-target').innerText = `HEDEF: $${targetMoney}`;
+    document.getElementById('hud-cash').innerText = `💎 $${currentMoney}`;
+    document.getElementById('hud-level').innerText = `BÖLÜM ${level}`;
+    const timerElem = document.getElementById('hud-timer');
+    timerElem.innerText = `⏳ ${Math.ceil(timeLeft)}s`;
+    if (timeLeft <= 10) timerElem.style.color = '#ff4757';
+    else if (timeLeft <= 20) timerElem.style.color = '#ffa502';
+    else timerElem.style.color = '#ffffff';
+
+    document.getElementById('btn-dynamite').innerText = `🧨 x${dynamites}`;
+    document.getElementById('fever-fill').style.width = `${feverMeter}%`;
+}
+
+// --- SHOP SYSTEM ---
+function openShop() {
+    gameState = 'SHOP';
+    stopFeverMode();
+    sfx.playDiamondChime();
+    document.getElementById('shop-modal').style.display = 'flex';
+    refreshShopButtons();
+}
+
+function refreshShopButtons() {
+    document.getElementById('buy-claw').disabled = (currentMoney < 180 || hasClawPotionNextLevel);
+    document.getElementById('buy-laser').disabled = (currentMoney < 160 || hasLaser);
+    document.getElementById('buy-magnet').disabled = (currentMoney < 180 || hasMagnet);
+    document.getElementById('buy-turbo').disabled = (currentMoney < 190 || hasTurbo);
+    document.getElementById('buy-polish').disabled = (currentMoney < 150 || hasPolish);
+    document.getElementById('buy-cat').disabled = (currentMoney < 110 || hasCatPerk);
+}
+
+document.getElementById('buy-claw').onclick = () => { 
+    if (currentMoney >= 180 && !hasClawPotionNextLevel) { 
+        currentMoney -= 180; 
+        hasClawPotionNextLevel = true;
+        sfx.playPowerup();
+        updateHUD();
+        refreshShopButtons(); 
+        showCatchToast("🔱", "DEV KANCA İKSİRİ ALINDI!", "Gelecek bölüm dev kancayla başlayacaksınız!");
+    } 
+};
+document.getElementById('buy-laser').onclick = () => { if (currentMoney >= 160 && !hasLaser) { currentMoney -= 160; hasLaser = true; document.getElementById('btn-laser').classList.add('active'); sfx.playPowerup(); updateHUD(); refreshShopButtons(); } };
+document.getElementById('buy-magnet').onclick = () => { if (currentMoney >= 180 && !hasMagnet) { currentMoney -= 180; hasMagnet = true; sfx.playPowerup(); updateHUD(); refreshShopButtons(); } };
+document.getElementById('buy-turbo').onclick = () => { if (currentMoney >= 190 && !hasTurbo) { currentMoney -= 190; hasTurbo = true; sfx.playPowerup(); updateHUD(); refreshShopButtons(); } };
+document.getElementById('buy-polish').onclick = () => { if (currentMoney >= 150 && !hasPolish) { currentMoney -= 150; hasPolish = true; sfx.playPowerup(); updateHUD(); refreshShopButtons(); } };
+document.getElementById('buy-cat').onclick = () => { if (currentMoney >= 110 && !hasCatPerk) { currentMoney -= 110; hasCatPerk = true; sfx.playPowerup(); updateHUD(); refreshShopButtons(); } };
+
+// REWARDED VIDEO ADMOB BUTTON IN SHOP
+document.getElementById('btn-shop-ad').onclick = () => {
+    admob.showRewardedVideo(() => {
+        currentMoney += 750;
+        dynamites += 3;
+        sfx.playDiamondChime();
+        updateHUD();
+        refreshShopButtons();
+        showCatchToast("🎁", "GOOGLE ADMOB ÖDÜLÜ:", "+$750 Nakit & +3 Dinamit!");
+    }, "+$750 Nakit & +3 Dinamit");
+};
+
+// NEXT LEVEL WITH INTERSTITIAL ADMOB AD
+document.getElementById('btn-next-level').onclick = () => {
+    document.getElementById('shop-modal').style.display = 'none';
+    admob.showInterstitial(() => {
+        level++;
+        timeLeft = 60;
+        gameState = 'PLAYING';
+        spawnLevel(level);
+    });
+};
+
+// --- TIMEOVER MODAL ---
+function openTimeOver() {
+    gameState = 'TIMEOVER';
+    stopFeverMode();
+    document.getElementById('timeover-summary').innerText = `Hedef: $${targetMoney} | Toplanan: $${currentMoney} | Eksik: $${Math.max(0, targetMoney - currentMoney)}`;
+    document.getElementById('timeover-modal').style.display = 'flex';
+}
+
+// REWARDED VIDEO ADMOB BUTTON IN TIMEOVER REVIVE
+document.getElementById('btn-revive-ad').onclick = () => {
+    admob.showRewardedVideo(() => {
+        timeLeft = 35;
+        gameState = 'PLAYING';
+        document.getElementById('timeover-modal').style.display = 'none';
+        sfx.playPowerup();
+        updateHUD();
+        showCatchToast("📺", "CANLANDIRMA ÖDÜLÜ:", "+35 Saniye Eklendi!");
+    }, "+35 Saniye Ek Süre");
+};
+
+document.getElementById('btn-restart').onclick = () => {
+    document.getElementById('timeover-modal').style.display = 'none';
+    currentMoney = 0;
+    dynamites = 3;
+    clawTier = 1;
+    hasClawPotionNextLevel = false;
+    level = 1;
+    timeLeft = 60;
+    hasLaser = false;
+    hasMagnet = false;
+    hasTurbo = false;
+    hasPolish = false;
+    hasCatPerk = false;
+    updateClawUI();
+    document.getElementById('btn-laser').classList.remove('active');
+    gameState = 'PLAYING';
+    spawnLevel(1);
+};
+
+// --- AMBIENT GLOW PARTICLES ---
+const ambientParticles = [];
+for (let i = 0; i < 50; i++) {
+    ambientParticles.push({
+        x: Math.random() * 1280,
+        y: 120 + Math.random() * 580,
+        vy: -0.25 - Math.random() * 0.6,
+        vx: (Math.random() - 0.5) * 0.4,
+        size: 1.5 + Math.random() * 3.5,
+        alpha: 0.3 + Math.random() * 0.7
+    });
+}
+
+// --- MAIN LOOP ---
+let lastTime = performance.now();
+
+function gameLoop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (gameState === 'PLAYING') {
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+            timeLeft = 0;
+            if (currentMoney >= targetMoney) openShop();
+            else openTimeOver();
+        }
+
+        if (isFeverActive) {
+            feverDuration -= dt;
+            feverMeter = (feverDuration / 10) * 100;
+            if (feverDuration <= 0) stopFeverMode();
+        } else {
+            if (feverMeter > 0) feverMeter = Math.max(0, feverMeter - dt * 4);
+        }
+
+        updateHUD();
+
+        const { scale: clawScale, radius: clawGrabRadius } = getClawProps();
+
+        // 1. Claw State Machine
+        if (clawState === 'SWINGING') {
+            clawAngle += clawDirection * baseSwingSpeed * dt;
+            if (clawAngle > maxAngle) { clawAngle = maxAngle; clawDirection = -1; }
+            if (clawAngle < -maxAngle) { clawAngle = -maxAngle; clawDirection = 1; }
+            clawX = ORIGIN_X + Math.sin(clawAngle) * clawLength;
+            clawY = ORIGIN_Y + Math.cos(clawAngle) * clawLength;
+        } else if (clawState === 'SHOOTING') {
+            const spd = isFeverActive ? 850 : 500;
+            clawLength += spd * dt;
+            clawX = ORIGIN_X + shootDirX * clawLength;
+            clawY = ORIGIN_Y + shootDirY * clawLength;
+
+            let hitItems = [];
+            for (let it of items) {
+                if (!it.isDead && !it.isGrabbed) {
+                    const dist = Math.hypot(it.x - clawX, it.y - clawY);
+                    if (dist < it.radius + clawGrabRadius) {
+                        hitItems.push(it);
+                    }
+                }
+            }
+
+            if (hitItems.length > 0) {
+                const tnt = hitItems.find(it => it.isTNT);
+                if (tnt) {
+                    tnt.isDead = true;
+                    triggerExplosion(tnt.x, tnt.y);
+                    clawState = 'REELING';
+                    grabbedItems = [];
+                } else {
+                    hitItems.forEach(it => it.isGrabbed = true);
+                    grabbedItems = hitItems;
+                    clawState = 'REELING';
+
+                    if (grabbedItems.some(it => it.isRabbit)) {
+                        sfx.playRabbitSqueak();
+                    } else if (grabbedItems.some(it => it.isCat)) {
+                        sfx.playMeow();
+                    } else if (grabbedItems.some(it => it.isClawReward)) {
+                        sfx.playFanfare();
+                    } else if (grabbedItems.some(it => it.isGem)) {
+                        sfx.playDiamondChime();
+                    } else {
+                        sfx.playGrab();
+                    }
+                }
+            }
+
+            if (clawY > 670 || clawX < 20 || clawX > 1260) {
+                clawState = 'REELING';
+            }
+        } else if (clawState === 'REELING') {
+            let reelSpeed = 540;
+            if (grabbedItems.length > 0) {
+                let totalWeight = grabbedItems.reduce((acc, it) => acc + it.weight, 0);
+                if (hasTurbo || isFeverActive) totalWeight *= 0.3;
+                reelSpeed = Math.max(120, 300 / totalWeight);
+            }
+
+            clawLength -= reelSpeed * dt;
+            clawX = ORIGIN_X + (shootDirX || Math.sin(clawAngle)) * clawLength;
+            clawY = ORIGIN_Y + (shootDirY || Math.cos(clawAngle)) * clawLength;
+
+            grabbedItems.forEach((it, idx) => {
+                const offset = (idx - (grabbedItems.length - 1) / 2) * 32;
+                it.x = clawX + (-shootDirY * offset);
+                it.y = clawY + (shootDirX * offset);
+            });
+
+            // Reached Miner / Pirate Captain
+            if (clawLength <= 48) {
+                clawLength = 48;
+                clawState = 'SWINGING';
+
+                if (grabbedItems.length > 0) {
+                    let totalEarned = 0;
+                    let firstItem = grabbedItems[0];
+                    let wonClawReward = false;
+
+                    grabbedItems.forEach(it => {
+                        let val = it.value;
+
+                        // GEÇİCİ KANCA ÖDÜLÜ YAKALANDI!
+                        if (it.isClawReward) {
+                            wonClawReward = true;
+                            dynamites += 2;
+                            val += 100;
+                        }
+
+                        // Chest Mystery
+                        if (it.isChest) {
+                            const bonusRoll = Math.random();
+                            if (bonusRoll < 0.35) {
+                                dynamites += 2;
+                                spawnMoneyPopup("🧰 +2 DİNAMİT!", it.x, it.y - 20);
+                            } else if (bonusRoll < 0.75) {
+                                wonClawReward = true;
+                            }
+                        }
+
+                        if ((it.isCat || it.isRabbit) && hasCatPerk) val *= 2;
+                        if (it.isGem && hasPolish) val = Math.floor(val * 1.5);
+                        
+                        // Claw growth bonus: Bigger claw gets extra cash bonus per item!
+                        if (clawTier === 2) val += 150;
+                        else if (clawTier === 3) val += 300;
+
+                        if (isFeverActive) val *= 2;
+
+                        totalEarned += val;
+                        it.isDead = true;
+                    });
+
+                    currentMoney += totalEarned;
+
+                    if (wonClawReward) {
+                        activateClawReward(2);
+                    }
+
+                    // Display Rich Transparent Catch Toast
+                    if (grabbedItems.length > 1) {
+                        screenShake = 14;
+                        showCatchToast("🔱", `${grabbedItems.length}'Lİ ÇOKLU KAPMA!`, `+$${totalEarned} NAKİT KAZANILDI!`);
+                        spawnMoneyPopup(`🔱 +$${totalEarned}`, ORIGIN_X, ORIGIN_Y - 30);
+                        sfx.playFanfare();
+                    } else if (firstItem.isClawReward) {
+                        showCatchToast("🔱", "KAÇAN DEV KANCA YAKALANDI!", "+$500 & Bu Bölümlük Dev Kanca!");
+                        spawnMoneyPopup("🔱 DEV KANCA!", ORIGIN_X, ORIGIN_Y - 30);
+                    } else if (firstItem.isRabbit) {
+                        showCatchToast("🐇", firstItem.gemName, `+$${totalEarned} SEVİMLİ TAVŞAN! ❤️`);
+                        spawnMoneyPopup(`🐇 +$${totalEarned}`, ORIGIN_X, ORIGIN_Y - 25, true);
+                        sfx.playRabbitSqueak();
+                    } else if (firstItem.isCat) {
+                        showCatchToast("🐾", firstItem.gemName, `+$${totalEarned} BAHŞİŞ & ❤️ CAN!`);
+                        spawnMoneyPopup(`🐱 +$${totalEarned}`, ORIGIN_X, ORIGIN_Y - 25, true);
+                        sfx.playMeow();
+                    } else if (firstItem.isChest) {
+                        showCatchToast("🧰", "KORSAN HAZİNE SANDIĞI!", `+$${totalEarned} & SÜRPRİZ GANİMET!`);
+                        spawnMoneyPopup(`🧰 +$${totalEarned}`, ORIGIN_X, ORIGIN_Y - 25);
+                        sfx.playFanfare();
+                    } else {
+                        showCatchToast(firstItem.icon || "💎", firstItem.gemName, `+$${totalEarned} ÖDÜL!`);
+                        spawnMoneyPopup(`+$${totalEarned}`, ORIGIN_X, ORIGIN_Y - 20);
+                        if (firstItem.isGem) sfx.playDiamondChime();
+                        else sfx.playGrab();
+                    }
+
+                    addCombo();
+                    grabbedItems = [];
+                    updateHUD();
+                }
+            }
+        }
+
+        // 2. Update items
+        items.forEach(it => it.update(dt));
+    }
+
+    // 3. Update particles
+    particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= dt * 2;
+    });
+    particles = particles.filter(p => p.life > 0);
+
+    ambientParticles.forEach(ap => {
+        ap.y += ap.vy;
+        ap.x += ap.vx;
+        if (ap.y < 115) { ap.y = 660; ap.x = Math.random() * 1280; }
+    });
+
+    if (screenShake > 0) screenShake -= dt * 32;
+    if (screenShake < 0) screenShake = 0;
+
+    // --- DRAW SCENE ---
+    ctx.save();
+    if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    }
+
+    // Dynamic High-Res Level Background
+    const themeIndex = (level - 1) % levelThemes.length;
+    const currentTheme = levelThemes[themeIndex];
+    const bgImg = images[currentTheme.bg];
+
+    if (bgImg && bgImg.complete) {
+        ctx.drawImage(bgImg, 0, 0, 1280, 720);
+    } else {
+        ctx.fillStyle = '#0f0c13';
+        ctx.fillRect(0, 0, 1280, 720);
+    }
+
+    // Ambient floating lights
+    ctx.save();
+    ctx.fillStyle = currentTheme.ambient;
+    ambientParticles.forEach(ap => {
+        ctx.globalAlpha = ap.alpha * 0.5;
+        ctx.beginPath();
+        ctx.arc(ap.x, ap.y, ap.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.restore();
+
+    // Wooden Ship Deck / Surface Beams & Rails
+    ctx.fillStyle = '#3a2416';
+    ctx.fillRect(0, 92, 1280, 22);
+    ctx.fillStyle = '#ffd700';
+    ctx.fillRect(0, 114, 1280, 3);
+    ctx.fillStyle = '#888';
+    ctx.fillRect(0, 86, 1280, 6);
+
+    // Draw Pirate Captain at top center controlling the winch!
+    if (images.Pirate_Captain && images.Pirate_Captain.complete) {
+        ctx.drawImage(images.Pirate_Captain, ORIGIN_X - 48, 12, 96, 92);
+    } else if (images.Gideon_Master_Clean && images.Gideon_Master_Clean.complete) {
+        ctx.drawImage(images.Gideon_Master_Clean, ORIGIN_X - 45, 14, 90, 85);
+    }
+
+    // Laser Sight Guide
+    if (hasLaser && clawState === 'SWINGING') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([8, 8]);
+        ctx.moveTo(ORIGIN_X, ORIGIN_Y);
+        ctx.lineTo(ORIGIN_X + Math.sin(clawAngle) * 900, ORIGIN_Y + Math.cos(clawAngle) * 900);
+        ctx.strokeStyle = '#00ffcc';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#00ffcc';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Draw Items, Rescuable Cats & Rabbits
+    items.forEach(it => it.draw(ctx));
+
+    // Draw Cable
+    ctx.beginPath();
+    ctx.moveTo(ORIGIN_X, ORIGIN_Y);
+    ctx.lineTo(clawX, clawY);
+    ctx.strokeStyle = '#1a1410';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = isFeverActive ? '#ff0055' : (clawTier >= 3 ? '#ff3838' : (clawTier === 2 ? '#ffd700' : '#00d2ff'));
+    ctx.lineWidth = isFeverActive ? 4 : 2.5;
+    ctx.stroke();
+
+    // Draw Claw (Scaled by Claw Tier & Fever!)
+    const { scale: clawScale } = getClawProps();
+    ctx.save();
+    ctx.translate(clawX, clawY);
+    const angle = clawState === 'SWINGING' ? clawAngle : Math.atan2(shootDirX, shootDirY);
+    ctx.rotate(-angle);
+    ctx.scale(clawScale, clawScale);
+
+    if (clawTier >= 2 || isFeverActive) {
+        ctx.shadowColor = isFeverActive ? '#ff0055' : (clawTier >= 3 ? '#ff3838' : '#ffd700');
+        ctx.shadowBlur = 18;
+    }
+
+    const clawImg = (clawState === 'REELING' && grabbedItems.length > 0) ? images.Claw_Closed : images.Claw_Open;
+    if (clawImg && clawImg.complete) {
+        ctx.drawImage(clawImg, -28, -12, 56, 56);
+    } else {
+        ctx.fillStyle = '#ffd700';
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+
+    // Draw Particles
+    particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1.0;
+
+    ctx.restore();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Start Game
+updateClawUI();
+spawnLevel(1);
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
